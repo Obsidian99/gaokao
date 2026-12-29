@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-server/
+data/gaokao.sqlite
+data/gaokao.sqlite-wal
+data/gaokao.sqlite-shm
+.env
+.env.local
+.DS_Store
+*.log

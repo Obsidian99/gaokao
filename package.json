@@ -1,0 +1,53 @@
+{
+  "name": "gaokao-db",
+  "version": "1.0.0",
+  "description": "中国大学与专业基础数据库及志愿填报辅助分析系统（Node.js / TypeScript + Drizzle ORM + SQLite）",
+  "type": "module",
+  "scripts": {
+    "dev:server": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "dev": "node --input-type=module -e \"import { spawn } from 'node:child_process'; const s = spawn('npm', ['run', 'dev:server'], { stdio: 'inherit' }); const w = spawn('npm', ['run', 'dev:web'], { stdio: 'inherit' }); process.on('SIGINT', () => { s.kill(); w.kill(); process.exit(); });\"",
+    "build": "vite build && tsc -p tsconfig.server.json",
+    "start": "node dist-server/server/index.js",
+    "db:seed": "tsx server/scripts/seed.ts",
+    "db:seed:demo": "tsx server/scripts/seed.ts --with-demo",
+    "db:reset": "rm -f data/gaokao.sqlite data/gaokao.sqlite-wal data/gaokao.sqlite-shm && tsx server/scripts/seed.ts --with-demo",
+    "templates:gen": "tsx server/scripts/generateTemplates.ts",
+    "import": "tsx server/scripts/importData.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "cors": "^2.8.5",
+    "csv-parse": "^5.6.0",
+    "csv-stringify": "^6.5.2",
+    "drizzle-orm": "^0.41.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "lucide-react": "^0.511.0",
+    "multer": "^2.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/cors": "^2.8.18",
+    "@types/express": "^5.0.1",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "drizzle-kit": "^0.30.6",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true,
+    "esbuild@0.18.20": true,
+    "esbuild@0.19.12": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
+  }
+}
