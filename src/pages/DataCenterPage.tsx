@@ -58,15 +58,17 @@ export function DataCenterPage({ onToast }: { onToast: (msg: string) => void }) 
             下载标准 Excel/CSV 导入模板，批量导入各省官方历年录取线、一分一段表、选科要求、就业报告及第五轮学科评估
           </p>
         </div>
-        <button className="btn btn-danger" onClick={handleClearDemo}>
-          <Trash2 size={14} /> 一键清空演示样本
-        </button>
+        <div className="page-actions">
+          <button className="btn btn-danger" onClick={handleClearDemo}>
+            <Trash2 size={14} /> 一键清空演示样本
+          </button>
+        </div>
       </div>
 
       {/* Upload importer */}
       <div className="card card-pad" style={{ marginBottom: 16 }}>
         <h2 className="card-title" style={{ marginBottom: 12 }}>批量导入数据（.xlsx / .csv）</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginBottom: 12 }}>
+        <div className="form-grid-wide" style={{ marginBottom: 12 }}>
           <div className="field">
             <label>目标数据表</label>
             <select className="select" value={targetTable} onChange={(e) => setTargetTable(e.target.value)}>
@@ -153,7 +155,7 @@ export function DataCenterPage({ onToast }: { onToast: (msg: string) => void }) 
         <div className="card-header">
           <h2 className="card-title">标准批量导入模板（含字段说明页）</h2>
         </div>
-        <div className="table-wrap">
+        <div className="table-wrap desktop-only">
           <table className="table">
             <thead>
               <tr>
@@ -196,6 +198,40 @@ export function DataCenterPage({ onToast }: { onToast: (msg: string) => void }) 
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mobile-only mobile-card-list">
+          {templates.map((t) => (
+            <div key={t.table} className="mobile-card-item">
+              <div className="mobile-card-top">
+                <strong style={{ fontSize: 14.5 }}>{t.label}</strong>
+                <span className="tabular" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                  {t.table}
+                </span>
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 5 }}>
+                {t.description}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                必填：{t.columns.filter((c) => c.required).map((c) => c.header).join('、')}
+              </div>
+              <div className="mobile-card-actions">
+                <a
+                  className="btn btn-sm btn-primary"
+                  href={`/api/data/templates/${t.table}?format=xlsx`}
+                  style={{ textDecoration: 'none', flex: 1 }}
+                >
+                  <Download size={13} /> 下载 Excel
+                </a>
+                <a
+                  className="btn btn-sm"
+                  href={`/api/data/templates/${t.table}?format=csv`}
+                  style={{ textDecoration: 'none', flex: 1 }}
+                >
+                  <Download size={13} /> 下载 CSV
+                </a>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

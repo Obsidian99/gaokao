@@ -111,14 +111,7 @@ export function RecommendPage({
       </div>
 
       <div className="card card-pad" style={{ marginBottom: 14 }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-            gap: 12,
-            marginBottom: 12,
-          }}
-        >
+        <div className="form-grid">
           <div className="field">
             <label>生源省份</label>
             <select
@@ -246,7 +239,7 @@ export function RecommendPage({
             包含演示样本
           </label>
           {result?.query?.convertedFromTable && (
-            <span style={{ marginLeft: 'auto', fontSize: 12.5, color: 'var(--brand)', fontWeight: 500 }}>
+            <span style={{ fontSize: 12.5, color: 'var(--brand)', fontWeight: 500 }}>
               一分一段换算：{result.query.candidateScore} 分 ≈ 位次 {result.query.candidateRank?.toLocaleString()}
             </span>
           )}
@@ -289,7 +282,7 @@ export function RecommendPage({
       )}
 
       <div className="card">
-        <div className="table-wrap">
+        <div className="table-wrap desktop-only">
           <table className="table">
             <thead>
               <tr>
@@ -399,6 +392,107 @@ export function RecommendPage({
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="mobile-only mobile-card-list">
+          {visibleItems.length === 0 && (
+            <div className="empty-state" style={{ padding: 28 }}>
+              {loading
+                ? '正在计算推荐结果…'
+                : '该省份/分数区间暂无匹配记录。可尝试调整分数/省份、勾选“包含演示样本”，或在“数据中心”导入该省真实数据。'}
+            </div>
+          )}
+          {visibleItems.map((item) => (
+            <div key={item.admissionId} className="mobile-card-item">
+              <div className="mobile-card-top">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <TierBadge tier={item.tier} />
+                    <strong style={{ fontSize: 15 }}>{item.universityName}</strong>
+                  </div>
+                  <div style={{ marginTop: 4, display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {item.provinceShort}{item.city ? `·${item.city}` : ''}
+                    </span>
+                    <UniTierBadges
+                      is985={item.is985}
+                      is211={item.is211}
+                      isDoubleFirstClass={item.isDoubleFirstClass}
+                    />
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <div className="tabular" style={{ fontSize: 16, fontWeight: 700, color: 'var(--brand)' }}>
+                    {item.minScore}分
+                  </div>
+                  <div
+                    className="tabular"
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      color:
+                        item.scoreDelta === null
+                          ? 'var(--text-muted)'
+                          : item.scoreDelta >= 0
+                            ? '#047857'
+                            : '#b91c1c',
+                    }}
+                  >
+                    {item.scoreDelta !== null ? `分差 ${item.scoreDelta > 0 ? '+' : ''}${item.scoreDelta}` : `${item.year}年`}
+                  </div>
+                </div>
+              </div>
+              <div style={{ marginTop: 7, fontSize: 13.5, fontWeight: 500, color: 'var(--text-primary)' }}>
+                {item.majorName ?? '院校/专业组'}
+                {item.majorGroupCode && (
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 5 }}>
+                    ({item.majorGroupCode}组)
+                  </span>
+                )}
+              </div>
+              <div className="mobile-card-meta">
+                <span className="tabular">
+                  {item.year}年 · 位次 {item.minRank ? item.minRank.toLocaleString() : '-'}
+                </span>
+                {item.planCount && <span>计划{item.planCount}人</span>}
+                {item.baoyanRate && <span>保研{item.baoyanRate}%</span>}
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 3,
+                    color: item.subjectCompatible ? '#047857' : '#b91c1c',
+                  }}
+                >
+                  {item.subjectCompatible ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                  {item.subjectReqText || '不限'}
+                </span>
+                <DataQualityBadge quality={item.dataQuality} />
+              </div>
+              <div className="mobile-card-actions">
+                <button
+                  className="btn btn-sm btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={() =>
+                    onAddToPlan({
+                      universityId: item.universityId,
+                      universityName: item.universityName,
+                      majorId: item.majorId,
+                      majorNameRaw: item.majorName,
+                      majorGroupCode: item.majorGroupCode,
+                      targetScoreRef: item.minScore,
+                      targetRankRef: item.minRank,
+                      refYear: item.year,
+                      subjectReqText: item.subjectReqText,
+                      tier: item.tier,
+                    })
+                  }
+                >
+                  <BookmarkPlus size={14} />
+                  加入志愿表
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

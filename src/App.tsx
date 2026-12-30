@@ -23,6 +23,17 @@ import {
   X,
 } from 'lucide-react';
 
+const PAGE_LABELS: Record<PageKey, string> = {
+  overview: '数据库总览',
+  universities: '全国高校库',
+  majors: '本科专业目录',
+  recommend: '冲稳保推荐',
+  'score-rank': '一分一段换算',
+  compare: '横向对比',
+  plans: '志愿表管理',
+  'data-center': '模板与导入',
+};
+
 export default function App() {
   const [page, setPage] = useState<PageKey>('overview');
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -45,6 +56,20 @@ export default function App() {
       if (plans.length > 0) setActivePlanId(plans[0].id);
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const handleToggleCompare = useCallback(
     (id: number, name: string) => {
@@ -107,26 +132,50 @@ export default function App() {
   return (
     <div className="app-shell">
       <div className="mobile-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div className="brand-mark" style={{ width: 28, height: 28 }}>
-            <GraduationCap size={16} />
+        <div className="mobile-header-brand">
+          <div className="brand-mark" style={{ width: 30, height: 30 }}>
+            <GraduationCap size={17} />
           </div>
-          <strong>志愿数据库</strong>
+          <div style={{ minWidth: 0 }}>
+            <div className="mobile-header-title">{PAGE_LABELS[page]}</div>
+            <div className="mobile-header-sub">中国高校专业库</div>
+          </div>
         </div>
-        <button className="btn btn-icon" onClick={() => setMobileOpen(!mobileOpen)}>
+        <button
+          className="btn btn-icon"
+          aria-label={mobileOpen ? '关闭导航菜单' : '打开导航菜单'}
+          onClick={() => setMobileOpen(!mobileOpen)}
+        >
           {mobileOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
       </div>
 
+      {mobileOpen && (
+        <div
+          className="sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
       <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-mark">
-            <GraduationCap size={19} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="brand-mark">
+              <GraduationCap size={19} />
+            </div>
+            <div>
+              <div className="brand-title">中国高校专业库</div>
+              <div className="brand-subtitle">志愿填报辅助分析</div>
+            </div>
           </div>
-          <div>
-            <div className="brand-title">中国高校专业库</div>
-            <div className="brand-subtitle">志愿填报辅助分析</div>
-          </div>
+          <button
+            className="btn btn-icon sidebar-close-btn"
+            aria-label="关闭导航菜单"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={17} />
+          </button>
         </div>
 
         <nav className="sidebar-nav">

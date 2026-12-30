@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { db, sqlite, PROJECT_ROOT } from '../db/index.js';
 import { ensureSchema } from '../db/init.js';
 import {
@@ -391,7 +392,7 @@ function generateDemoScoreRankTable(
   return rows;
 }
 
-function main() {
+export function runSeed(withDemo = WITH_DEMO) {
   ensureSchema();
   const now = new Date().toISOString();
 
@@ -669,7 +670,7 @@ function main() {
   })();
   console.log(`   Linked ${linkedDfcMajors} Double First-Class subject->major entries.`);
 
-  if (WITH_DEMO) {
+  if (withDemo) {
     console.log('6/6 Seeding clearly flagged DEMO sample data (for immediate UI/analysis testing)...');
     seedDemoData(uniIdByName, majorIdByCode, now);
   } else {
@@ -935,4 +936,8 @@ function seedDemoData(
   })();
 }
 
-main();
+const isEntrypoint =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntrypoint) {
+  runSeed(WITH_DEMO);
+}

@@ -115,7 +115,7 @@ export function PlansPage({
 
       {showNew && (
         <div className="card card-pad" style={{ marginBottom: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, alignItems: 'end' }}>
+          <div className="form-grid" style={{ alignItems: 'end', marginBottom: 0 }}>
             <div className="field">
               <label>志愿表名称</label>
               <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="如：2026 江苏物化方案A" />
@@ -155,27 +155,20 @@ export function PlansPage({
           <div className="card-header">
             <h2 className="card-title">我的方案 ({plans.length})</h2>
           </div>
-          <div style={{ padding: 8 }}>
+          <div className="plans-list">
             {plans.length === 0 && <div className="empty-state" style={{ padding: 20 }}>暂无志愿表</div>}
             {plans.map((p) => (
               <div
                 key={p.id}
                 onClick={() => onSelectPlanId(p.id)}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  cursor: 'pointer',
-                  marginBottom: 4,
-                  background: p.id === activePlanId ? 'var(--brand-soft)' : 'transparent',
-                  border: `1px solid ${p.id === activePlanId ? '#c7d8ee' : 'transparent'}`,
-                }}
+                className={`plan-list-item ${p.id === activePlanId ? 'active' : ''}`}
               >
                 <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--text-primary)' }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
                   {p.provinceShort} · {p.track} · {p.itemCount} 项
                   {p.score ? ` · ${p.score}分` : ''}
                 </div>
-                <div style={{ display: 'flex', gap: 5, marginTop: 5 }}>
+                <div style={{ display: 'flex', gap: 5, marginTop: 5, flexWrap: 'wrap' }}>
                   <span className="badge badge-tier-冲">冲 {p.chongCount}</span>
                   <span className="badge badge-tier-稳">稳 {p.wenCount}</span>
                   <span className="badge badge-tier-保">保 {p.baoCount}</span>
@@ -220,7 +213,7 @@ export function PlansPage({
                 </div>
               </div>
 
-              <div className="table-wrap">
+              <div className="table-wrap desktop-only">
                 <table className="table">
                   <thead>
                     <tr>
@@ -296,6 +289,91 @@ export function PlansPage({
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="mobile-only mobile-card-list">
+                {detail.items.length === 0 && (
+                  <div className="empty-state" style={{ padding: 28 }}>
+                    志愿表为空，可在“冲稳保推荐”或“全国高校库”中点击“加入志愿表”。
+                  </div>
+                )}
+                {detail.items.map((item, idx) => (
+                  <div key={item.id} className="mobile-card-item">
+                    <div className="mobile-card-top">
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span
+                            className="tabular"
+                            style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-muted)' }}
+                          >
+                            #{item.sortOrder}
+                          </span>
+                          <TierBadge tier={item.tier} />
+                          <strong style={{ fontSize: 15 }}>{item.universityName}</strong>
+                        </div>
+                        <div style={{ marginTop: 4, display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            {item.uniProvince}{item.city ? `·${item.city}` : ''}
+                          </span>
+                          <UniTierBadges
+                            is985={item.is985}
+                            is211={item.is211}
+                            isDoubleFirstClass={item.isDoubleFirstClass}
+                          />
+                        </div>
+                      </div>
+                      <select
+                        className="select"
+                        style={{ minHeight: 34, fontSize: 13, padding: '0 8px', width: 64, flexShrink: 0 }}
+                        value={item.tier}
+                        onChange={(e) => handleTierChange(item, e.target.value as '冲' | '稳' | '保' | '垫')}
+                      >
+                        <option value="冲">冲</option>
+                        <option value="稳">稳</option>
+                        <option value="保">保</option>
+                        <option value="垫">垫</option>
+                      </select>
+                    </div>
+                    <div style={{ marginTop: 6, fontSize: 13.5, fontWeight: 500 }}>
+                      {item.majorName ?? '院校/专业组'}
+                      {item.majorGroupCode && (
+                        <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 5 }}>
+                          ({item.majorGroupCode}组)
+                        </span>
+                      )}
+                    </div>
+                    <div className="mobile-card-meta">
+                      <span>选科：{item.subjectReqText ?? '-'}</span>
+                      <span className="tabular">
+                        参考：{item.targetScoreRef ?? '-'}
+                        {item.targetRankRef ? ` / ${item.targetRankRef.toLocaleString()}名` : ''}
+                      </span>
+                    </div>
+                    <div className="mobile-card-actions">
+                      <button
+                        className="btn btn-sm"
+                        style={{ flex: 1 }}
+                        disabled={idx === 0}
+                        onClick={() => handleMove(idx, -1)}
+                      >
+                        <ArrowUp size={13} /> 上移
+                      </button>
+                      <button
+                        className="btn btn-sm"
+                        style={{ flex: 1 }}
+                        disabled={idx === detail.items.length - 1}
+                        onClick={() => handleMove(idx, 1)}
+                      >
+                        <ArrowDown size={13} /> 下移
+                      </button>
+                      <button
+                        className="btn btn-sm btn-danger"
+                        onClick={() => handleDeleteItem(item)}
+                      >
+                        <Trash2 size={13} /> 移除
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </>
           )}

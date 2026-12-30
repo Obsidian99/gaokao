@@ -6,7 +6,7 @@
   "scripts": {
     "dev:server": "tsx watch server/index.ts",
     "dev:web": "vite",
-    "dev": "node --input-type=module -e \"import { spawn } from 'node:child_process'; const s = spawn('npm', ['run', 'dev:server'], { stdio: 'inherit' }); const w = spawn('npm', ['run', 'dev:web'], { stdio: 'inherit' }); process.on('SIGINT', () => { s.kill(); w.kill(); process.exit(); });\"",
+    "dev": "tsx server/index.ts",
     "build": "vite build && tsc -p tsconfig.server.json",
     "start": "node dist-server/server/index.js",
     "db:seed": "tsx server/scripts/seed.ts",

@@ -88,8 +88,9 @@ export function ScoreRankChart({
             />
             <circle cx={xOf(hlPoint.score)} cy={yOf(hlPoint.countAtScore)} r="5" fill="#b91c1c" stroke="#fff" strokeWidth="2" />
             <text
-              x={Math.min(xOf(hlPoint.score) + 8, W - 120)}
-              y={Math.max(yOf(hlPoint.countAtScore) - 8, 16)}
+              x={xOf(hlPoint.score) > W - 170 ? xOf(hlPoint.score) - 8 : xOf(hlPoint.score) + 8}
+              y={Math.max(yOf(hlPoint.countAtScore) - 10, 14)}
+              textAnchor={xOf(hlPoint.score) > W - 170 ? 'end' : 'start'}
               fontSize="12"
               fontWeight="600"
               fill="#b91c1c"

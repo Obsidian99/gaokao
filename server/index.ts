@@ -24,8 +24,15 @@ import {
 import { generateTemplateCsv, generateTemplateExcel } from './scripts/generateTemplates.js';
 import { runRecommendations } from './services/recommender.js';
 import { exportPlanCsv, exportPlanExcel } from './services/exporter.js';
+import { runSeed } from './scripts/seed.js';
 
 ensureSchema();
+
+const uniCountRow = sqlite.prepare('SELECT COUNT(*) AS cnt FROM universities').get() as { cnt: number };
+if (uniCountRow.cnt === 0) {
+  console.log('[gaokao-db] Empty database detected — running initial seed with demo samples...');
+  runSeed(true);
+}
 
 const app = express();
 app.use(cors());
@@ -1125,17 +1132,38 @@ app.delete('/api/data/demo', (_req, res) => {
   res.json({ ok: true, message: '已清除全部演示样本，保留全部教育部官方基础数据与您导入的数据。' });
 });
 
-// Serve built frontend in production
-const distDir = path.join(PROJECT_ROOT, 'dist');
-if (fs.existsSync(distDir)) {
-  app.use(express.static(distDir));
-  app.get('/{*splat}', (req, res, next) => {
-    if (req.path.startsWith('/api')) return next();
-    res.sendFile(path.join(distDir, 'index.html'));
+const PORT = Number(process.env.PORT ?? 3000);
+
+async function startServer() {
+  const distDir = path.join(PROJECT_ROOT, 'dist');
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      root: PROJECT_ROOT,
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        allowedHosts: true,
+      },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get('/{*splat}', (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 gaokao-db server running at http://0.0.0.0:${PORT}`);
   });
 }
 
-const PORT = Number(process.env.PORT ?? 3001);
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 gaokao-db API server running at http://localhost:${PORT}`);
+startServer().catch((err) => {
+  console.error('[gaokao-db] Failed to start server:', err);
+  process.exit(1);
 });

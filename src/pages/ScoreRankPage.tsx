@@ -69,14 +69,7 @@ export function ScoreRankPage({ onToast }: { onToast: (msg: string) => void }) {
       ) : (
         <>
           <div className="card card-pad" style={{ marginBottom: 14 }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                gap: 14,
-                alignItems: 'end',
-              }}
-            >
+            <div className="form-grid-wide">
               <div className="field">
                 <label>选择省份 / 年份 / 科类</label>
                 <select
@@ -138,7 +131,7 @@ export function ScoreRankPage({ onToast }: { onToast: (msg: string) => void }) {
           )}
 
           {data?.match && (
-            <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+            <div className="kpi-grid-3">
               <div className="kpi-card">
                 <div className="kpi-label">匹配分数</div>
                 <div className="kpi-value">{data.match.score} 分</div>

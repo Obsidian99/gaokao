@@ -79,6 +79,11 @@ export function UniversitiesPage({
     if (detailId === null) return;
     setDetail(null);
     api.getUniversityDetail(detailId).then(setDetail).catch((e) => onToast(e.message));
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   }, [detailId, onToast]);
 
   const totalPages = Math.max(1, Math.ceil(total / 20));
@@ -116,7 +121,7 @@ export function UniversitiesPage({
       </div>
 
       <div className="filter-bar">
-        <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 200 }}>
+        <div className="filter-search-box">
           <Search
             size={15}
             color="#768399"
@@ -136,8 +141,7 @@ export function UniversitiesPage({
         </div>
 
         <input
-          className="input"
-          style={{ width: 165 }}
+          className="input filter-discipline-input"
           placeholder="优势学科 (如 计算机)"
           value={discipline}
           onChange={(e) => {
@@ -253,7 +257,7 @@ export function UniversitiesPage({
       </div>
 
       <div className="card">
-        <div className="table-wrap">
+        <div className="table-wrap desktop-only">
           <table className="table">
             <thead>
               <tr>
@@ -367,6 +371,80 @@ export function UniversitiesPage({
             </tbody>
           </table>
         </div>
+        <div className="mobile-only mobile-card-list">
+          {loading && (
+            <div className="empty-state" style={{ padding: 28 }}>加载中…</div>
+          )}
+          {!loading && items.length === 0 && (
+            <div className="empty-state" style={{ padding: 28 }}>
+              没有找到符合条件的院校，请放宽筛选条件。
+            </div>
+          )}
+          {!loading &&
+            items.map((u) => {
+              const inCompare = compareIds.includes(u.id);
+              return (
+                <div key={u.id} className="mobile-card-item" onClick={() => setDetailId(u.id)}>
+                  <div className="mobile-card-top">
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)' }}>
+                        {u.name}
+                      </div>
+                      <div style={{ marginTop: 4 }}>
+                        <UniTierBadges
+                          is985={u.is985}
+                          is211={u.is211}
+                          isDoubleFirstClass={u.isDoubleFirstClass}
+                          schoolType={u.schoolType}
+                        />
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      {u.provinceShort}{u.city ? `·${u.city}` : ''}
+                    </span>
+                  </div>
+                  <div className="mobile-card-meta">
+                    <span>{u.eduLevel ?? '-'} · {u.ownership} · {u.category}</span>
+                    {u.aTierCount > 0 && (
+                      <span className="tabular" style={{ color: '#991b1b', fontWeight: 600 }}>
+                        A类 {u.aTierCount}{u.aPlusCount > 0 ? ` (A+ ${u.aPlusCount})` : ''}
+                      </span>
+                    )}
+                    {u.baoyanRate !== null && (
+                      <span className="tabular">
+                        保研 {u.baoyanRate.toFixed(1)}%
+                        {u.baoyanQuality === 'demo' && <span className="badge badge-demo" style={{ marginLeft: 4 }}>演示</span>}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      className={`btn btn-sm ${inCompare ? 'btn-primary' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => onToggleCompare(u.id, u.name)}
+                    >
+                      <GitCompareArrows size={13} />
+                      {inCompare ? '已选对比' : '加入对比'}
+                    </button>
+                    <button
+                      className="btn btn-sm"
+                      style={{ flex: 1 }}
+                      onClick={() =>
+                        onAddToPlan({
+                          universityId: u.id,
+                          universityName: u.name,
+                          tier: '稳',
+                        })
+                      }
+                    >
+                      <BookmarkPlus size={13} />
+                      加入志愿表
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
         <div className="pagination">
           <span>
             第 <strong className="tabular">{page}</strong> / <strong className="tabular">{totalPages}</strong> 页（共 {total.toLocaleString()} 所）
@@ -413,18 +491,7 @@ export function UniversitiesPage({
 
             {detail?.university && (
               <div className="drawer-body">
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: 10,
-                    padding: 14,
-                    background: 'var(--bg-subtle)',
-                    borderRadius: 'var(--radius-sm)',
-                    marginBottom: 16,
-                    fontSize: 13,
-                  }}
-                >
+                <div className="drawer-meta-grid">
                   <div>
                     <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>主管部门</div>
                     <div style={{ fontWeight: 600 }}>{detail.university.authority ?? '-'}</div>
@@ -476,26 +543,28 @@ export function UniversitiesPage({
                     {detail.evaluations.length === 0 ? (
                       <div className="empty-state">暂无该校学科评估记录</div>
                     ) : (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>轮次</th>
-                            <th>一级学科</th>
-                            <th>代码</th>
-                            <th>等级</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {detail.evaluations.map((ev: any) => (
-                            <tr key={ev.id}>
-                              <td>第{ev.round}轮</td>
-                              <td style={{ fontWeight: 500 }}>{ev.disciplineName}</td>
-                              <td className="tabular" style={{ color: 'var(--text-muted)' }}>{ev.disciplineCode}</td>
-                              <td><EvalGradeBadge grade={ev.grade} /></td>
+                      <div className="table-wrap">
+                        <table className="table">
+                          <thead>
+                            <tr>
+                              <th>轮次</th>
+                              <th>一级学科</th>
+                              <th>代码</th>
+                              <th>等级</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {detail.evaluations.map((ev: any) => (
+                              <tr key={ev.id}>
+                                <td>第{ev.round}轮</td>
+                                <td style={{ fontWeight: 500 }}>{ev.disciplineName}</td>
+                                <td className="tabular" style={{ color: 'var(--text-muted)' }}>{ev.disciplineCode}</td>
+                                <td><EvalGradeBadge grade={ev.grade} /></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                   </div>
                 )}
@@ -505,28 +574,30 @@ export function UniversitiesPage({
                     {detail.admissionScores.length === 0 ? (
                       <div className="empty-state">暂无录取分数线记录，请在“数据中心”导入 CSV/Excel</div>
                     ) : (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>年份/省/科类</th>
-                            <th>专业</th>
-                            <th>最低分</th>
-                            <th>最低位次</th>
-                            <th>来源</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {detail.admissionScores.map((s: any) => (
-                            <tr key={s.id}>
-                              <td style={{ fontSize: 12.5 }}>{s.year} · {s.provinceShort} · {s.track}</td>
-                              <td>{s.majorName ?? '院校/专业组'}</td>
-                              <td className="tabular" style={{ fontWeight: 600 }}>{s.minScore}</td>
-                              <td className="tabular">{s.minRank ? s.minRank.toLocaleString() : '-'}</td>
-                              <td><DataQualityBadge quality={s.dataQuality} /></td>
+                      <div className="table-wrap">
+                        <table className="table">
+                          <thead>
+                            <tr>
+                              <th>年份/省/科类</th>
+                              <th>专业</th>
+                              <th>最低分</th>
+                              <th>最低位次</th>
+                              <th>来源</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {detail.admissionScores.map((s: any) => (
+                              <tr key={s.id}>
+                                <td style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>{s.year} · {s.provinceShort} · {s.track}</td>
+                                <td>{s.majorName ?? '院校/专业组'}</td>
+                                <td className="tabular" style={{ fontWeight: 600 }}>{s.minScore}</td>
+                                <td className="tabular">{s.minRank ? s.minRank.toLocaleString() : '-'}</td>
+                                <td><DataQualityBadge quality={s.dataQuality} /></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                   </div>
                 )}
@@ -536,26 +607,28 @@ export function UniversitiesPage({
                     {detail.subjectRequirements.length === 0 ? (
                       <div className="empty-state">暂无选科要求记录，可在“数据中心”导入官方选科目录</div>
                     ) : (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>年份/省份</th>
-                            <th>专业名称</th>
-                            <th>选科要求</th>
-                            <th>来源</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {detail.subjectRequirements.map((r: any) => (
-                            <tr key={r.id}>
-                              <td style={{ fontSize: 12.5 }}>{r.year} · {r.provinceShort} ({r.examMode})</td>
-                              <td>{r.majorName}</td>
-                              <td><span className="badge badge-neutral">{r.requirementText}</span></td>
-                              <td><DataQualityBadge quality={r.dataQuality} /></td>
+                      <div className="table-wrap">
+                        <table className="table">
+                          <thead>
+                            <tr>
+                              <th>年份/省份</th>
+                              <th>专业名称</th>
+                              <th>选科要求</th>
+                              <th>来源</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {detail.subjectRequirements.map((r: any) => (
+                              <tr key={r.id}>
+                                <td style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>{r.year} · {r.provinceShort} ({r.examMode})</td>
+                                <td>{r.majorName}</td>
+                                <td><span className="badge badge-neutral">{r.requirementText}</span></td>
+                                <td><DataQualityBadge quality={r.dataQuality} /></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                   </div>
                 )}
@@ -571,7 +644,7 @@ export function UniversitiesPage({
                             <strong>{g.year} 届毕业去向与深造</strong>
                             <DataQualityBadge quality={g.dataQuality} />
                           </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 10 }}>
+                          <div className="outcome-grid">
                             <div>
                               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>保研率</div>
                               <div className="tabular" style={{ fontSize: 17, fontWeight: 700, color: 'var(--brand)' }}>

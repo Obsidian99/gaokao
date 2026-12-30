@@ -20,6 +20,7 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
 
   const [detailId, setDetailId] = useState<number | null>(null);
   const [detail, setDetail] = useState<any>(null);
+  const [treeOpen, setTreeOpen] = useState(false);
 
   useEffect(() => {
     api.getDisciplines().then(setTree).catch((e) => onToast(e.message));
@@ -53,6 +54,11 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
     if (detailId === null) return;
     setDetail(null);
     api.getMajorDetail(detailId).then(setDetail).catch((e) => onToast(e.message));
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   }, [detailId, onToast]);
 
   const totalPages = Math.max(1, Math.ceil(total / 25));
@@ -75,21 +81,40 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
         {/* Left discipline tree */}
         <div className="card">
           <div className="card-header" style={{ padding: '12px 14px' }}>
-            <h2 className="card-title">学科门类树</h2>
-            {(disciplineCode || categoryCode) && (
+            <h2 className="card-title">
+              学科门类树
+              {(disciplineCode || categoryCode) && (
+                <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted)', marginLeft: 6 }}>
+                  （已筛选）
+                </span>
+              )}
+            </h2>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {(disciplineCode || categoryCode) && (
+                <button
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setDisciplineCode('');
+                    setCategoryCode('');
+                    setPage(1);
+                  }}
+                >
+                  全部
+                </button>
+              )}
               <button
-                className="btn btn-sm"
-                onClick={() => {
-                  setDisciplineCode('');
-                  setCategoryCode('');
-                  setPage(1);
-                }}
+                className="btn btn-sm tree-toggle-btn"
+                onClick={() => setTreeOpen((v) => !v)}
               >
-                全部
+                {treeOpen ? '收起' : '展开筛选'}
+                <ChevronDown
+                  size={14}
+                  style={{ transform: treeOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}
+                />
               </button>
-            )}
+            </div>
           </div>
-          <div className="tree-list">
+          <div className={`tree-list tree-panel-body ${treeOpen ? 'open' : ''}`}>
             {tree.map((node) => {
               const isOpen = Boolean(expanded[node.code]);
               const isActive = disciplineCode === node.code && !categoryCode;
@@ -121,6 +146,7 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
                           setDisciplineCode(node.code);
                           setCategoryCode(cat.code);
                           setPage(1);
+                          setTreeOpen(false);
                         }}
                       >
                         <span>{cat.name}</span>
@@ -138,7 +164,7 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
         {/* Right majors list */}
         <div>
           <div className="filter-bar">
-            <div style={{ position: 'relative', flex: '1 1 220px' }}>
+            <div className="filter-search-box">
               <Search
                 size={15}
                 color="#768399"
@@ -178,7 +204,7 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
           </div>
 
           <div className="card">
-            <div className="table-wrap">
+            <div className="table-wrap desktop-only">
               <table className="table">
                 <thead>
                   <tr>
@@ -231,6 +257,39 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
                     ))}
                 </tbody>
               </table>
+            </div>
+            <div className="mobile-only mobile-card-list">
+              {loading && (
+                <div className="empty-state" style={{ padding: 28 }}>加载中…</div>
+              )}
+              {!loading && items.length === 0 && (
+                <div className="empty-state" style={{ padding: 28 }}>没有找到符合条件的专业。</div>
+              )}
+              {!loading &&
+                items.map((m) => (
+                  <div key={m.id} className="mobile-card-item" onClick={() => setDetailId(m.id)}>
+                    <div className="mobile-card-top">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: 15, color: 'var(--text-primary)' }}>{m.name}</strong>
+                        {m.isSpecial && <span className="badge badge-neutral">T特设</span>}
+                        {m.isNationalControl && <span className="badge badge-985">K国控</span>}
+                      </div>
+                      <span className="tabular" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        {m.code}
+                      </span>
+                    </div>
+                    <div className="mobile-card-meta">
+                      <span>{m.disciplineName} · {m.categoryName}</span>
+                      <span>{m.degree || '-'} / {m.durationYears}年</span>
+                      {m.dfcUniCount > 0 && <span className="badge badge-dfc">双一流 {m.dfcUniCount}所</span>}
+                    </div>
+                    {m.recommendedSubjects && (
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 5 }}>
+                        选科参考：{m.recommendedSubjects}
+                      </div>
+                    )}
+                  </div>
+                ))}
             </div>
             <div className="pagination">
               <span>
@@ -321,54 +380,58 @@ export function MajorsPage({ onToast }: { onToast: (msg: string) => void }) {
                     <h3 style={{ fontSize: 13.5, margin: '0 0 8px' }}>
                       对应一级学科第四轮评估高校（前 {detail.evalRankings.length} 所）
                     </h3>
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>高校名称</th>
-                          <th>评估学科</th>
-                          <th>省份</th>
-                          <th>等级</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detail.evalRankings.map((ev: any, idx: number) => (
-                          <tr key={idx}>
-                            <td style={{ fontWeight: 500 }}>{ev.universityName}</td>
-                            <td style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{ev.disciplineName}</td>
-                            <td style={{ fontSize: 12.5 }}>{ev.provinceShort ?? '-'}</td>
-                            <td><EvalGradeBadge grade={ev.grade} /></td>
+                    <div className="table-wrap">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>高校名称</th>
+                            <th>评估学科</th>
+                            <th>省份</th>
+                            <th>等级</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {detail.evalRankings.map((ev: any, idx: number) => (
+                            <tr key={idx}>
+                              <td style={{ fontWeight: 500 }}>{ev.universityName}</td>
+                              <td style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{ev.disciplineName}</td>
+                              <td style={{ fontSize: 12.5 }}>{ev.provinceShort ?? '-'}</td>
+                              <td><EvalGradeBadge grade={ev.grade} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
 
                 {detail.admissionScores?.length > 0 && (
                   <div>
                     <h3 style={{ fontSize: 13.5, margin: '0 0 8px' }}>库内相关录取分数参考</h3>
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>高校</th>
-                          <th>省份/年份</th>
-                          <th>最低分</th>
-                          <th>位次</th>
-                          <th>来源</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detail.admissionScores.map((s: any) => (
-                          <tr key={s.id}>
-                            <td style={{ fontWeight: 500 }}>{s.universityName}</td>
-                            <td style={{ fontSize: 12.5 }}>{s.provinceShort} · {s.year}</td>
-                            <td className="tabular" style={{ fontWeight: 600 }}>{s.minScore}</td>
-                            <td className="tabular">{s.minRank ? s.minRank.toLocaleString() : '-'}</td>
-                            <td><DataQualityBadge quality={s.dataQuality} /></td>
+                    <div className="table-wrap">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>高校</th>
+                            <th>省份/年份</th>
+                            <th>最低分</th>
+                            <th>位次</th>
+                            <th>来源</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {detail.admissionScores.map((s: any) => (
+                            <tr key={s.id}>
+                              <td style={{ fontWeight: 500 }}>{s.universityName}</td>
+                              <td style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>{s.provinceShort} · {s.year}</td>
+                              <td className="tabular" style={{ fontWeight: 600 }}>{s.minScore}</td>
+                              <td className="tabular">{s.minRank ? s.minRank.toLocaleString() : '-'}</td>
+                              <td><DataQualityBadge quality={s.dataQuality} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </div>

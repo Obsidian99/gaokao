@@ -65,38 +65,26 @@ export function ComparePage({
       </div>
 
       <div className="filter-bar" style={{ position: 'relative' }}>
-        <div style={{ display: 'flex', gap: 8, width: '100%', maxWidth: 480 }}>
-          <div style={{ position: 'relative', flex: 1 }}>
-            <Search size={15} color="#768399" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
-            <input
-              className="input"
-              style={{ width: '100%', paddingLeft: 32 }}
-              placeholder="搜索并添加对比高校（如 南京大学、华中科技大学）"
-              value={searchQ}
-              onChange={(e) => setSearchQ(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            />
+        <div className="compare-search-wrap">
+          <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+            <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+              <Search size={15} color="#768399" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+              <input
+                className="input"
+                style={{ width: '100%', paddingLeft: 32 }}
+                placeholder="搜索并添加对比高校（如 南京大学）"
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+            <button className="btn btn-primary" onClick={handleSearch}>
+              <Plus size={14} /> 添加
+            </button>
           </div>
-          <button className="btn btn-primary" onClick={handleSearch}>
-            <Plus size={14} /> 添加
-          </button>
-        </div>
 
-        {searchRes.length > 0 && (
-          <div
-            className="card"
-            style={{
-              position: 'absolute',
-              top: 56,
-              left: 16,
-              width: 380,
-              maxWidth: '90vw',
-              zIndex: 20,
-              boxShadow: 'var(--shadow-lg)',
-              maxHeight: 280,
-              overflowY: 'auto',
-            }}
-          >
+          {searchRes.length > 0 && (
+            <div className="card compare-search-dropdown">
             {searchRes.map((u) => (
               <button
                 key={u.id}
@@ -124,6 +112,7 @@ export function ComparePage({
             ))}
           </div>
         )}
+        </div>
       </div>
 
       {data.length === 0 ? (
@@ -132,8 +121,9 @@ export function ComparePage({
         </div>
       ) : (
         <div className="card">
+          <div className="scroll-hint">← 左右滑动查看多校对比（左侧维度固定）</div>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table-compare">
               <thead>
                 <tr>
                   <th style={{ width: 150 }}>对比维度</th>
